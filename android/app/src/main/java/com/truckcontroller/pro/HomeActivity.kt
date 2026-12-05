@@ -217,6 +217,9 @@ class HomeActivity : ToolActivity() {
                     } else "Lock screen, needs LSPosed" to false
                 },
                 open = go(ChargingAnimationActivity::class.java)),
+            Tool("App Hider", "Hide apps, pattern to show", R.drawable.ic_eye, Color.parseColor("#FB923C"),
+                Category.ROOT, "root rooted hide hider hidden app apps unhide private pattern lock secret vault disable",
+                open = go(AppHiderActivity::class.java)),
         )
         return list
     }

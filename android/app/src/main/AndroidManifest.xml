@@ -240,6 +240,12 @@
             android:exported="false"
             android:screenOrientation="fullUser" />
 
+        <!-- Root tools: hide apps behind a pattern -->
+        <activity
+            android:name=".AppHiderActivity"
+            android:exported="false"
+            android:screenOrientation="fullUser" />
+
         <!-- Charging Animation settings for the System UI hook (system callers only) -->
         <provider
             android:name=".charging.ChargingSettingsProvider"
