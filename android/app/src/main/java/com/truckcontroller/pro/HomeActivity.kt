@@ -37,6 +37,7 @@ import com.truckcontroller.pro.input.InputMode
 import com.truckcontroller.pro.speed.SpeedTracker
 import com.truckcontroller.pro.transfer.FileTransfer
 import com.truckcontroller.pro.transfer.LiveShare
+import com.truckcontroller.pro.volume.VolumePanel
 import com.truckcontroller.pro.ui.ActionTile
 import java.util.Locale
 
@@ -86,6 +87,15 @@ class HomeActivity : ToolActivity() {
                 Toast.makeText(this, "Allow notifications to control the dimmer from the notification panel", Toast.LENGTH_LONG).show()
             }
             startNightScreen(askNotifications = false)
+        }
+
+    private val volumePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                Toast.makeText(this, "Allow notifications to see the volume controls in the notification panel", Toast.LENGTH_LONG).show()
+            } else {
+                startVolumePanel()
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -165,6 +175,12 @@ class HomeActivity : ToolActivity() {
                     if (NightScreen.isRunning) "On · ${NightScreen.level(this)} %" to true else "Screen dimmer" to false
                 },
                 open = { showNightScreenDialog() }),
+            Tool("Volume Panel", "Volume keys in notification", R.drawable.ic_volume, Color.parseColor("#FB7185"),
+                Category.UTILITY, "volume panel buttons broken keys up down media ring notification call alarm sound notification panel",
+                live = {
+                    if (VolumePanel.isRunning) "On · tap to turn off" to true else "Volume keys in notification" to false
+                },
+                open = { toggleVolumePanel() }),
             Tool("File Transfer", "Phone ⇄ PCs over Wi-Fi", R.drawable.ic_transfer, Color.parseColor("#38BDF8"),
                 Category.UTILITY, "file transfer share send receive copy wifi wi-fi hotspot pc laptop computer browser " +
                     "upload download photos videos music documents folder zip wireless laptop to laptop text clipboard",
@@ -351,6 +367,30 @@ class HomeActivity : ToolActivity() {
             haptics.performButtonClickHaptic()
             tool.open()
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Volume Panel
+    // ------------------------------------------------------------------
+
+    private fun toggleVolumePanel() {
+        if (VolumePanel.isRunning) {
+            VolumePanel.stop(this)
+            Toast.makeText(this, "Volume Panel off", Toast.LENGTH_SHORT).show()
+            window.decorView.postDelayed({ render() }, 300)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            volumePermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startVolumePanel()
+        }
+    }
+
+    private fun startVolumePanel() {
+        VolumePanel.start(this)
+        Toast.makeText(this, "Pull down the notification panel for the volume buttons", Toast.LENGTH_LONG).show()
+        window.decorView.postDelayed({ render() }, 300)
     }
 
     // ------------------------------------------------------------------

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volume Panel notification, collapsed: media volume only -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvVolMedia"
+            style="@style/TextAppearance.Compat.Notification"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Media" />
+
+        <TextView
+            android:id="@+id/btnVolMediaDown"
+            style="@style/VolumeButton"
+            android:text="−" />
+
+        <TextView
+            android:id="@+id/btnVolMediaUp"
+            style="@style/VolumeButton"
+            android:text="+" />
+    </LinearLayout>
+</LinearLayout>

@@ -289,6 +289,16 @@
                 android:value="Screen dimmer overlay that the user controls from its ongoing notification" />
         </service>
 
+        <!-- Volume Panel: volume buttons in the notification panel -->
+        <service
+            android:name=".volume.VolumePanelService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Ongoing notification with volume up and down buttons for phones with broken volume keys" />
+        </service>
+
         <!-- Quick Settings tile to switch Night Screen on / off -->
         <service
             android:name=".dimmer.NightScreenTileService"

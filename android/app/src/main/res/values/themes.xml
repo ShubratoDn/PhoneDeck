@@ -48,6 +48,16 @@
         <item name="android:background">?android:attr/selectableItemBackground</item>
     </style>
 
+    <!-- - / + buttons in the Volume Panel notification -->
+    <style name="VolumeButton" parent="TextAppearance.Compat.Notification">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
     <style name="Cockpit.CbPreset" parent="Cockpit.Mono">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
