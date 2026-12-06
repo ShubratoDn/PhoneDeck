@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Speedometer: GPS speed and trip recording (also in the background while a trip runs) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -295,14 +296,35 @@
                 android:value="Screen dimmer overlay that the user controls from its ongoing notification" />
         </service>
 
-        <!-- Volume Panel: volume buttons in the notification panel -->
-        <service
-            android:name=".volume.VolumePanelService"
+        <!-- Volume Panel: silent ongoing notification with volume buttons (no status bar icon or lock screen) -->
+        <receiver
+            android:name=".volume.VolumePanelReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Translucent helper opened by the Volume Quick Settings tile so the shade collapses before showing the volume slider -->
+        <activity
+            android:name=".volume.VolumeSliderActivity"
+            android:excludeFromRecents="true"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Ongoing notification with volume up and down buttons for phones with broken volume keys" />
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Quick Settings tile: open Android's system volume slider -->
+        <service
+            android:name=".volume.VolumeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_volume"
+            android:label="Volume"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <!-- Quick Settings tile to switch Night Screen on / off -->

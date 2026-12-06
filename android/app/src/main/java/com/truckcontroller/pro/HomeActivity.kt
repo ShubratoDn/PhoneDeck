@@ -178,7 +178,7 @@ class HomeActivity : ToolActivity() {
             Tool("Volume Panel", "Volume keys in notification", R.drawable.ic_volume, Color.parseColor("#FB7185"),
                 Category.UTILITY, "volume panel buttons broken keys up down media ring notification call alarm sound notification panel",
                 live = {
-                    if (VolumePanel.isRunning) "On · tap to turn off" to true else "Volume keys in notification" to false
+                    if (VolumePanel.isRunning(this)) "On · tap to turn off" to true else "Volume keys in notification" to false
                 },
                 open = { toggleVolumePanel() }),
             Tool("File Transfer", "Phone ⇄ PCs over Wi-Fi", R.drawable.ic_transfer, Color.parseColor("#38BDF8"),
@@ -377,10 +377,10 @@ class HomeActivity : ToolActivity() {
     // ------------------------------------------------------------------
 
     private fun toggleVolumePanel() {
-        if (VolumePanel.isRunning) {
+        if (VolumePanel.isRunning(this)) {
             VolumePanel.stop(this)
             Toast.makeText(this, "Volume Panel off", Toast.LENGTH_SHORT).show()
-            window.decorView.postDelayed({ render() }, 300)
+            render()
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -393,7 +393,7 @@ class HomeActivity : ToolActivity() {
     private fun startVolumePanel() {
         VolumePanel.start(this)
         Toast.makeText(this, "Pull down the notification panel for the volume buttons", Toast.LENGTH_LONG).show()
-        window.decorView.postDelayed({ render() }, 300)
+        render()
     }
 
     // ------------------------------------------------------------------
