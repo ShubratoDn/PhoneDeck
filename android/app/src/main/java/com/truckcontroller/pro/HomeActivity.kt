@@ -28,6 +28,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -50,6 +51,8 @@ class HomeActivity : ToolActivity() {
     companion object {
         /** Set by the Quick Settings tile when Night Screen needs the app (e.g. for permissions). */
         const val EXTRA_OPEN_NIGHT_SCREEN = "open_night_screen"
+        private const val PREFS_PINS = "home_pins"
+        private const val KEY_PINNED = "pinned_ids"
     }
 
     private enum class Category(val label: String) {
@@ -57,6 +60,7 @@ class HomeActivity : ToolActivity() {
     }
 
     private class Tool(
+        val id: String,
         val title: String,
         val subtitle: String,
         @DrawableRes val icon: Int,
@@ -69,6 +73,7 @@ class HomeActivity : ToolActivity() {
     )
 
     private lateinit var tools: List<Tool>
+    private val pinnedIds = mutableListOf<String>()
     private lateinit var results: LinearLayout
     private lateinit var search: EditText
     private lateinit var clearButton: ImageButton
@@ -101,6 +106,7 @@ class HomeActivity : ToolActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tools = buildTools()
+        loadPinnedIds()
         setContentView(buildScreen())
         render()
         if (intent.getBooleanExtra(EXTRA_OPEN_NIGHT_SCREEN, false)) showNightScreenDialog()
@@ -120,12 +126,12 @@ class HomeActivity : ToolActivity() {
 
     private fun buildTools(): List<Tool> {
         val list = mutableListOf(
-            Tool("ETS2 Truck Controller", "Wheel, pedals, shifter, cockpit", R.drawable.ic_truck, color(R.color.accent),
+            Tool("ets2", "ETS2 Truck Controller", "Wheel, pedals, shifter, cockpit", R.drawable.ic_truck, color(R.color.accent),
                 Category.GAME, "game euro truck simulator ets2 steering wheel pedals gamepad joystick controller bluetooth pc",
                 open = go(MainActivity::class.java)),
         )
         InputMode.entries.forEach { mode ->
-            list += Tool(mode.title, mode.subtitle, mode.icon, color(mode.accent), Category.INPUT,
+            list += Tool("input_${mode.name}", mode.title, mode.subtitle, mode.icon, color(mode.accent), Category.INPUT,
                 "keyboard mouse touchpad trackpad bluetooth pc laptop computer remote typing " + when (mode) {
                     InputMode.NUMPAD_TOUCHPAD -> "numpad numeric calculator"
                     InputMode.KEYBOARD_FULL -> "full 104 function keys numpad"
@@ -136,28 +142,28 @@ class HomeActivity : ToolActivity() {
                 }, open = { startActivity(InputActivity.intent(this, mode)) })
         }
         list += listOf(
-            Tool("Device Info", "Model, CPU, RAM, display", R.drawable.ic_smartphone, Color.parseColor("#60A5FA"),
+            Tool("device_info", "Device Info", "Model, CPU, RAM, display", R.drawable.ic_smartphone, Color.parseColor("#60A5FA"),
                 Category.PHONE, "device information phone specs hardware cpu processor ram memory android version display camera",
                 open = go(DeviceInfoActivity::class.java)),
-            Tool("Battery Info", "Health, capacity, wear", R.drawable.ic_battery, Color.parseColor("#22C55E"),
+            Tool("battery_info", "Battery Info", "Health, capacity, wear", R.drawable.ic_battery, Color.parseColor("#22C55E"),
                 Category.PHONE, "battery information health capacity cycle temperature voltage wear",
                 open = go(BatteryInfoActivity::class.java)),
-            Tool("Charging Meter", "Live charging current", R.drawable.ic_battery_charging, Color.parseColor("#1FB39A"),
+            Tool("charging_meter", "Charging Meter", "Live charging current", R.drawable.ic_battery_charging, Color.parseColor("#1FB39A"),
                 Category.PHONE, "charging current ampere ampere meter mA charger cable power watt",
                 open = go(BatteryActivity::class.java)),
-            Tool("Storage Analyzer", "Space, big files, apps", R.drawable.ic_storage, Color.parseColor("#F472B6"),
+            Tool("storage", "Storage Analyzer", "Space, big files, apps", R.drawable.ic_storage, Color.parseColor("#F472B6"),
                 Category.PHONE, "storage space memory disk files cleanup large files apps cache",
                 open = go(StorageActivity::class.java)),
-            Tool("Sensor Tester", "Sensors, radios & hardware", R.drawable.ic_activity, Color.parseColor("#2DD4BF"),
+            Tool("sensors", "Sensor Tester", "Sensors, radios & hardware", R.drawable.ic_activity, Color.parseColor("#2DD4BF"),
                 Category.PHONE, "sensors accelerometer gyroscope compass magnetometer proximity light barometer level " +
                     "gps gnss satellite wifi wi-fi bluetooth nfc mobile network signal sim 5g 4g camera flashlight torch " +
                     "fingerprint face biometric microphone mic speaker earpiece headphone audio buttons volume power " +
                     "infrared ir remote vibration touch screen display dead pixel metal detector hardware test",
                 open = go(SensorTesterActivity::class.java)),
-            Tool("Screen Time", "Usage by app and hour", R.drawable.ic_hourglass, Color.parseColor("#818CF8"),
+            Tool("screen_time", "Screen Time", "Usage by app and hour", R.drawable.ic_hourglass, Color.parseColor("#818CF8"),
                 Category.PHONE, "screen time usage apps digital wellbeing unlocks phone addiction",
                 open = go(ScreenTimeActivity::class.java)),
-            Tool("Speedometer", "GPS speed & trips", R.drawable.ic_gauge, color(R.color.emerald_400),
+            Tool("speedometer", "Speedometer", "GPS speed & trips", R.drawable.ic_gauge, color(R.color.emerald_400),
                 Category.UTILITY, "speed speedometer gps trip distance km mph drive",
                 live = {
                     SpeedTracker.load(this)
@@ -169,19 +175,19 @@ class HomeActivity : ToolActivity() {
                     }
                 },
                 open = go(SpeedometerActivity::class.java)),
-            Tool("Night Screen", "Screen dimmer", R.drawable.ic_moon, color(R.color.amber_400),
+            Tool("night_screen", "Night Screen", "Screen dimmer", R.drawable.ic_moon, color(R.color.amber_400),
                 Category.UTILITY, "night screen dimmer dark brightness filter blue light warm",
                 live = {
                     if (NightScreen.isRunning) "On · ${NightScreen.level(this)} %" to true else "Screen dimmer" to false
                 },
                 open = { showNightScreenDialog() }),
-            Tool("Volume Panel", "Volume keys in notification", R.drawable.ic_volume, Color.parseColor("#FB7185"),
+            Tool("volume_panel", "Volume Panel", "Volume keys in notification", R.drawable.ic_volume, Color.parseColor("#FB7185"),
                 Category.UTILITY, "volume panel buttons broken keys up down media ring notification call alarm sound notification panel",
                 live = {
                     if (VolumePanel.isRunning(this)) "On · tap to turn off" to true else "Volume keys in notification" to false
                 },
                 open = { toggleVolumePanel() }),
-            Tool("File Transfer", "Phone ⇄ PCs over Wi-Fi", R.drawable.ic_transfer, Color.parseColor("#38BDF8"),
+            Tool("file_transfer", "File Transfer", "Phone ⇄ PCs over Wi-Fi", R.drawable.ic_transfer, Color.parseColor("#38BDF8"),
                 Category.UTILITY, "file transfer share send receive copy wifi wi-fi hotspot pc laptop computer browser " +
                     "upload download photos videos music documents folder zip wireless laptop to laptop text clipboard",
                 live = {
@@ -191,7 +197,7 @@ class HomeActivity : ToolActivity() {
                     } else "Phone ⇄ PCs over Wi-Fi" to false
                 },
                 open = go(FileTransferActivity::class.java)),
-            Tool("Live View", "Camera & screen in a PC browser", R.drawable.ic_eye, Color.parseColor("#FB7185"),
+            Tool("live_view", "Live View", "Camera & screen in a PC browser", R.drawable.ic_eye, Color.parseColor("#FB7185"),
                 Category.UTILITY, "live view webcam camera security cam cctv baby monitor document camera stream " +
                     "screen mirror mirroring cast share screen phone screen on pc laptop browser wifi presentation demo",
                 live = {
@@ -203,13 +209,13 @@ class HomeActivity : ToolActivity() {
                     else "Live · ${what.joinToString(" + ")} · ${LiveShare.camera.viewerCount + LiveShare.screen.viewerCount} watching" to true
                 },
                 open = { startActivity(FileTransferActivity.live(this)) }),
-            Tool("Scanner", "QR codes & barcodes", R.drawable.ic_qr, color(R.color.cyan_400),
+            Tool("scanner", "Scanner", "QR codes & barcodes", R.drawable.ic_qr, color(R.color.cyan_400),
                 Category.UTILITY, "scanner scan qr code barcode camera wifi link",
                 open = go(ScannerActivity::class.java)),
-            Tool("QR & Barcode Maker", "Custom designs", R.drawable.ic_grid, color(R.color.accent),
+            Tool("qr_maker", "QR & Barcode Maker", "Custom designs", R.drawable.ic_grid, color(R.color.accent),
                 Category.UTILITY, "qr code generator barcode maker create wifi contact design ean",
                 open = go(QrGeneratorActivity::class.java)),
-            Tool("Charging Animation", "Lock screen, needs LSPosed", R.drawable.ic_battery_charging, Color.parseColor("#A78BFA"),
+            Tool("charging_animation", "Charging Animation", "Lock screen, needs LSPosed", R.drawable.ic_battery_charging, Color.parseColor("#A78BFA"),
                 Category.ROOT, "root rooted lsposed xposed magisk charging animation lock screen charger plug hyperos miui",
                 live = {
                     if (ChargingAnimation.isModuleActive() && ChargingAnimation.isEnabled(this)) {
@@ -217,7 +223,7 @@ class HomeActivity : ToolActivity() {
                     } else "Lock screen, needs LSPosed" to false
                 },
                 open = go(ChargingAnimationActivity::class.java)),
-            Tool("App Hider", "Hide apps, pattern to show", R.drawable.ic_eye, Color.parseColor("#FB923C"),
+            Tool("app_hider", "App Hider", "Hide apps, pattern to show", R.drawable.ic_eye, Color.parseColor("#FB923C"),
                 Category.ROOT, "root rooted hide hider hidden app apps unhide private pattern lock secret vault disable",
                 open = go(AppHiderActivity::class.java)),
         )
@@ -307,6 +313,11 @@ class HomeActivity : ToolActivity() {
         clearButton.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
         results.removeAllViews()
         if (query.isEmpty()) {
+            val pinned = pinnedIds.mapNotNull { id -> tools.find { it.id == id } }
+            if (pinned.isNotEmpty()) {
+                results.addView(sectionHeader("PINNED", pinned.size))
+                results.addView(grid(pinned))
+            }
             Category.entries.forEach { category ->
                 val items = tools.filter { it.category == category }
                 results.addView(sectionHeader(category.label, items.size))
@@ -363,6 +374,7 @@ class HomeActivity : ToolActivity() {
         title = tool.title
         subtitle = live?.first ?: tool.subtitle
         isActive = live?.second ?: false
+        pinned = tool.id in pinnedIds
         setIcon(tool.icon)
         accentColor = tool.accent
         contentDescription = tool.title
@@ -370,6 +382,70 @@ class HomeActivity : ToolActivity() {
             haptics.performButtonClickHaptic()
             tool.open()
         }
+        setOnLongClickListener { view ->
+            haptics.performButtonClickHaptic()
+            showCardMenu(view, tool)
+            true
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Pinned items
+    // ------------------------------------------------------------------
+
+    private fun loadPinnedIds() {
+        pinnedIds.clear()
+        val raw = getSharedPreferences(PREFS_PINS, MODE_PRIVATE).getString(KEY_PINNED, "") ?: ""
+        val validIds = tools.mapTo(HashSet()) { it.id }
+        raw.split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && it in validIds && it !in pinnedIds }
+            .forEach { pinnedIds += it }
+    }
+
+    private fun savePinnedIds() {
+        getSharedPreferences(PREFS_PINS, MODE_PRIVATE)
+            .edit()
+            .putString(KEY_PINNED, pinnedIds.joinToString(","))
+            .apply()
+    }
+
+    private fun showCardMenu(anchor: View, tool: Tool) {
+        val menu = PopupMenu(this, anchor, Gravity.END)
+        val isPinned = tool.id in pinnedIds
+        if (isPinned) {
+            if (pinnedIds.size > 1 && pinnedIds.firstOrNull() != tool.id) {
+                menu.menu.add(0, 2, 0, "Move to first")
+            }
+            menu.menu.add(0, 1, 1, "Unpin")
+        } else {
+            menu.menu.add(0, 1, 0, "Pin to top")
+        }
+        menu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> {
+                    if (isPinned) {
+                        pinnedIds.remove(tool.id)
+                        Toast.makeText(this, "Unpinned ${tool.title}", Toast.LENGTH_SHORT).show()
+                    } else {
+                        pinnedIds.add(tool.id)
+                        Toast.makeText(this, "Pinned ${tool.title}", Toast.LENGTH_SHORT).show()
+                    }
+                    savePinnedIds()
+                    render()
+                    true
+                }
+                2 -> {
+                    pinnedIds.remove(tool.id)
+                    pinnedIds.add(0, tool.id)
+                    savePinnedIds()
+                    render()
+                    true
+                }
+                else -> false
+            }
+        }
+        menu.show()
     }
 
     // ------------------------------------------------------------------

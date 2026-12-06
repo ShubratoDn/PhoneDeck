@@ -11,6 +11,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import com.truckcontroller.pro.R
 import kotlin.math.min
 
 /**
@@ -36,9 +37,16 @@ class ActionTile @JvmOverloads constructor(
     /** Filled accent style for the primary action. */
     var primary = false
         set(value) { field = value; invalidate() }
+    /** Draws a subtle pin icon in the top-right corner when pinned to the home screen. */
+    var pinned = false
+        set(value) { field = value; invalidate() }
 
     fun setIcon(@DrawableRes res: Int) {
         icon = ContextCompat.getDrawable(context, res)
+    }
+
+    private val pinIcon: Drawable? by lazy {
+        ContextCompat.getDrawable(context, R.drawable.ic_pin)?.mutate()
     }
 
     private val density = resources.displayMetrics.density
@@ -89,7 +97,17 @@ class ActionTile @JvmOverloads constructor(
         val wide = w > h * 1.9f
         val fg = if (primary || isActive) accentColor else Color.parseColor("#CBD5E1")
         if (wide) drawHorizontal(canvas, w, h) else drawVertical(canvas, w, h, fg)
+        if (pinned) drawPinBadge(canvas, w)
         canvas.restore()
+    }
+
+    private fun drawPinBadge(canvas: Canvas, w: Float) {
+        val badge = pinIcon ?: return
+        val size = (11f * density).toInt()
+        val pad = (7f * density).toInt()
+        badge.setTint(alpha(accentColor, 200))
+        badge.setBounds(w.toInt() - pad - size, pad, w.toInt() - pad, pad + size)
+        badge.draw(canvas)
     }
 
     private fun drawVertical(canvas: Canvas, w: Float, h: Float, fg: Int) {
